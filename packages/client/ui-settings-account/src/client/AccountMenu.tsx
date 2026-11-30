@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Toast, Menu, IconEllipsisOutlineMedium, IconPaperPlaneOutlineMedium, IconSettingsOutlineMedium, IconUserOutlineMedium,
+  SUINEKO_LOGO_DATA_URI,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
 import type { AccountSectionInjected } from './AccountSection.tsx'
@@ -52,14 +53,17 @@ export function AccountMenu({
     finally { setBusy(false) }
   }
   const suiLogin = (globalThis as typeof globalThis & { dshDesktop?: { suiLogin?: () => Promise<{ ok: boolean }> } }).dshDesktop?.suiLogin
-  const [suiLoggedIn, setSuiLoggedIn] = useState(false)
+  const [suiAccount, setSuiAccount] = useState<{ name: string; group: string } | null>(null)
   useEffect(() => {
     let active = true
-    void (globalThis as typeof globalThis & { dshOnboarding?: { hasApiKey?: () => Promise<boolean> } }).dshOnboarding?.hasApiKey?.()
-      .then(value => { if (active) setSuiLoggedIn(value) })
+    void (globalThis as typeof globalThis & { dshDesktop?: { suiAccount?: () => Promise<{ name: string; group: string } | null> } }).dshDesktop?.suiAccount?.()
+      .then(value => { if (active) setSuiAccount(value) })
       .catch(() => undefined)
     return () => { active = false }
   }, [])
+  const hasSuiAccount = suiAccount !== null
+  const hasIdentity = signedIn || hasSuiAccount
+  const identityLabel = hasSuiAccount ? suiAccount.name : label
   const openAccount = useCallback(() => { openSettings('account') }, [openSettings])
   return <div className={css.root} data-inset={signedIn && wide}>
     {signInNotice > 0 && <Toast key={signInNotice} text={t('modelSignInRequired')} onDone={() => { setSignInNotice(0) }} />}
@@ -67,21 +71,23 @@ export function AccountMenu({
     <div className={css.notifications} hidden={!wide}>{renderSlot('settings.launcher.notifications', {
       active: signedIn && !account.desktopOnboardingVisible && !account.onboarding, openAccount,
     })}</div>
-    <Menu open={open} side="top" portal autoFocus className={css.anchor} listClassName={signedIn ? undefined : css.signedOutMenu}
-      anchor={<button ref={trigger} type="button" className={css.trigger} data-collapsed={!wide} data-signed-out={!signedIn} aria-label={t('menu')}
+    <Menu open={open} side="top" portal autoFocus className={css.anchor} listClassName={hasIdentity ? undefined : css.signedOutMenu}
+      anchor={<button ref={trigger} type="button" className={css.trigger} data-collapsed={!wide} data-signed-out={!hasIdentity} aria-label={t('menu')}
         aria-haspopup="menu" aria-expanded={open} onClick={() => { setOpen(value => !value) }}>
-        {signedIn
-          ? <span className={css.avatar} data-avatar-status={account.avatar?.status}>
-            <AccountAvatar avatar={account.avatar} avatarFailed={avatarFailed} />
+        {hasIdentity
+          ? <span className={css.avatar} data-avatar-status={hasSuiAccount ? 'ready' : account.avatar?.status}>
+            {hasSuiAccount
+              ? <img className={css.avatarImage} src={SUINEKO_LOGO_DATA_URI} alt="" />
+              : <AccountAvatar avatar={account.avatar} avatarFailed={avatarFailed} />}
           </span>
           : <IconEllipsisOutlineMedium size={14} />}
-        {wide && <span className={css.label}>{signedIn ? label : t('more')}</span>}
+        {wide && <span className={css.label}>{identityLabel ?? t('more')}</span>}
       </button>}
       items={[
         { id: 'settings', label: t('settings'), icon: <IconSettingsOutlineMedium size={16} />,
           ...(settingsShortcut === undefined ? {} : { shortcut: settingsShortcut }) },
         { id: 'contact', label: t('contactUs'), icon: <IconPaperPlaneOutlineMedium size={16} /> },
-        ...(!suiLoggedIn ? [{ id: 'sui-login', label: `${t('signIn')} Sui Api`, icon: <IconUserOutlineMedium size={16} /> }] : []),
+        ...(!hasSuiAccount ? [{ id: 'sui-login', label: `${t('signIn')} Sui Api`, icon: <IconUserOutlineMedium size={16} /> }] : []),
         ...(signedIn ? [{ id: 'signout', label: t('signOut'), icon: <LogoutIcon />, disabled: busy }] : []),
       ]}
       onClose={() => { setOpen(false) }}
