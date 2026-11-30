@@ -105,6 +105,8 @@ export interface DshDesktopProductApi {
   deviceInfo(): Promise<string>
   /** Start Sui Api BFF login from the workspace account menu. */
   suiLogin(): Promise<{ ok: boolean }>
+  /** Last Sui Api account profile, if this device has completed a login. */
+  suiAccount(): Promise<{ name: string; group: string } | null>
   readonly updates: {
     readonly channels: DesktopChannelBridge
     status(): Promise<DesktopUpdatePresentation>
