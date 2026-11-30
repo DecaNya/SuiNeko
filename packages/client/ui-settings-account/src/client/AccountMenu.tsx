@@ -52,7 +52,8 @@ export function AccountMenu({
     catch (_error) { setSignOutImpact('unknown'); setOpen(false) }
     finally { setBusy(false) }
   }
-  const suiLogin = (globalThis as typeof globalThis & { dshDesktop?: { suiLogin?: () => Promise<{ ok: boolean }> } }).dshDesktop?.suiLogin
+  const suiLogin = (globalThis as typeof globalThis & { dshDesktop?: { suiLogin?: () => Promise<{ ok: boolean }>; suiLogout?: () => Promise<void> } }).dshDesktop?.suiLogin
+  const suiLogout = (globalThis as typeof globalThis & { dshDesktop?: { suiLogout?: () => Promise<void> } }).dshDesktop?.suiLogout
   const [suiAccount, setSuiAccount] = useState<{ name: string; group: string } | null>(null)
   useEffect(() => {
     let active = true
@@ -89,6 +90,7 @@ export function AccountMenu({
         { id: 'contact', label: t('contactUs'), icon: <IconPaperPlaneOutlineMedium size={16} /> },
         ...(!hasSuiAccount ? [{ id: 'sui-login', label: `${t('signIn')} Sui Api`, icon: <IconUserOutlineMedium size={16} /> }] : []),
         ...(signedIn ? [{ id: 'signout', label: t('signOut'), icon: <LogoutIcon />, disabled: busy }] : []),
+        ...(hasSuiAccount ? [{ id: 'sui-logout', label: t('signOut'), icon: <LogoutIcon />, disabled: busy }] : []),
       ]}
       onClose={() => { setOpen(false) }}
       onSelect={(id) => {
@@ -97,6 +99,9 @@ export function AccountMenu({
         else if (id === 'sui-login') {
           setOpen(false)
           void suiLogin?.().then(result => { if (result.ok) location.reload() }).catch(() => undefined)
+        } else if (id === 'sui-logout') {
+          setOpen(false)
+          void suiLogout?.().catch(() => undefined)
         } else void requestSignOut()
       }} />
     {account.loginVisible && !account.onboarding && <SignInDialog account={account} colorScheme={colorScheme}
