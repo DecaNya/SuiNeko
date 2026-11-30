@@ -1,6 +1,6 @@
 /** Native Sui Api account login through the hosted BFF and a loopback callback. */
 import { createServer } from 'node:http'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
 import { randomBytes } from 'node:crypto'
@@ -223,4 +223,19 @@ export function readSuiAccount(): SuiAccountProfile | null {
   } catch {
     return null
   }
+}
+
+
+/** Remove local Sui Api credentials and identity for a workspace logout. */
+export function clearSuiAccount(): void {
+  const credentials = join(resolveDshHome(), '.credentials.yaml')
+  if (existsSync(credentials)) {
+    const source = readFileSync(credentials, 'utf8')
+      .split(/\r?\n/u)
+      .filter(line => !/^  SUIAPI_API_KEY(?:_[A-Z0-9_]+)?:/u.test(line))
+      .join('\n')
+    writeFileSync(credentials, `${source.replace(/\s*$/u, '')}\n`, { mode: 0o600 })
+  }
+  const account = join(resolveDshHome(), ACCOUNT_FILE)
+  if (existsSync(account)) unlinkSync(account)
 }
