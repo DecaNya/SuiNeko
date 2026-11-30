@@ -57,7 +57,7 @@ import { DesktopUpdateSchedule, resolveDesktopUpdateScheduleConfig } from './upd
 import { desktopUpdateErrorSummary, presentDesktopUpdate } from './update-presentation.ts'
 import { desktopErrorState } from './startup-error.ts'
 import { readDesktopLoginShellEnvironment, resolveDesktopLoginShellConfig } from './login-shell-environment.ts'
-import { loginWithSuiBff, writeSuiCredentials } from './sui-login.ts'
+import { loginWithSuiBff, readSuiAccount, writeSuiAccount, writeSuiCredentials } from './sui-login.ts'
 import { DesktopMandatoryUpdatePolicy, resolveDesktopPolicyConfig, type DesktopPolicyState } from './mandatory-update-policy.ts'
 import { desktopClientMetadata, desktopClientVersion } from './client-metadata.ts'
 import { DesktopMandatoryUpdateWindow } from './mandatory-update-window.ts'
@@ -953,6 +953,7 @@ async function main(): Promise<void> {
     try {
       const result = await loginWithSuiBff({ openExternal: async (url) => { await shell.openExternal(url) } })
       writeSuiCredentials(result.groups)
+      writeSuiAccount(result.user)
       mainWindow?.show()
       mainWindow?.focus()
       return { ok: true }
@@ -960,6 +961,10 @@ async function main(): Promise<void> {
       console.error('desktop sui login failed', error)
       return { ok: false }
     }
+  })
+  ipcMain.handle(DESKTOP_IPC.suiAccount, (event) => {
+    assertMainApplication(event)
+    return readSuiAccount()
   })
   ipcMain.on(DESKTOP_IPC.onboardingActive, (event, active: unknown) => {
     const window = mainWindow
@@ -1450,6 +1455,7 @@ async function main(): Promise<void> {
             const result = await loginWithSuiBff({ openExternal: async (url) => { await shell.openExternal(url) } })
             await welcomeBackend.saveSuiApiKey(result.apiKey)
             writeSuiCredentials(result.groups)
+            writeSuiAccount(result.user)
             await enterWorkspace()
             mainWindow?.show()
             mainWindow?.focus()
