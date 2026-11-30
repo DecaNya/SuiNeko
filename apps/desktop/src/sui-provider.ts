@@ -312,7 +312,10 @@ function removeEntry(source: string, id: string): string {
 export function seedSuiProfile(profileDir: string): void {
   const path = join(profileDir, PROFILE_PATCH)
   let source = existsSync(path) ? readFileSync(path, 'utf8') : ''
-  if (source.trim() === '[]') source = ''
+  // The profile template ships a standalone `[]` after its comments. Appending
+  // entries below that marker produces invalid YAML, so drop the empty marker.
+  source = source.replace(/^\s*\[\]\s*$/mu, '')
+  if (source.trim() === '') source = ''
   source = removeEntry(source, ENTRY_ID)
   source = removeEntry(source, DEFAULT_ENTRY_ID)
   const block = source.trim() === '' ? SUI_PROFILE_PATCH : `${source.replace(/\s*$/u, '')}\n${SUI_PROFILE_PATCH}`
