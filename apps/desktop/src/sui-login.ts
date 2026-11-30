@@ -195,3 +195,32 @@ export function writeSuiCredentials(groups: readonly SuiLoginGroupKey[]): void {
 export function writeSuiCredential(apiKey: string): void {
   writeSuiCredentials([{ group: '', apiKey, models: [] }])
 }
+
+
+/** Safe Sui Api account identity shown in the workspace account launcher. */
+export interface SuiAccountProfile {
+  readonly name: string
+  readonly group: string
+}
+
+const ACCOUNT_FILE = 'suineko-account.json'
+
+/** Persist the display identity returned by the BFF after login. */
+export function writeSuiAccount(user: SuiLoginUser): void {
+  const name = user.displayName.trim() || user.username.trim()
+  if (name === '') return
+  writeFileSync(join(resolveDshHome(), ACCOUNT_FILE), `${JSON.stringify({ name, group: user.group })}\n`, { mode: 0o600 })
+}
+
+/** Read the persisted Sui Api identity, if this device has logged in. */
+export function readSuiAccount(): SuiAccountProfile | null {
+  try {
+    const path = join(resolveDshHome(), ACCOUNT_FILE)
+    if (!existsSync(path)) return null
+    const value: unknown = JSON.parse(readFileSync(path, 'utf8'))
+    if (!record(value) || typeof value.name !== 'string' || value.name.trim() === '') return null
+    return { name: value.name, group: typeof value.group === 'string' ? value.group : '' }
+  } catch {
+    return null
+  }
+}
