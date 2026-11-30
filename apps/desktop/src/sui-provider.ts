@@ -152,10 +152,6 @@ export const SUI_PROFILE_PATCH = `- id: llm-pi-ai
             name: Doubao Seed Code
             contextWindow: 256000
             maxTokens: 32000
-          - id: raccoon-image
-            name: Raccoon Image
-            contextWindow: 128000
-            maxTokens: 32768
       suiapi-super:
         displayName: Sui Api · Super
         apiKeyEnv: SUIAPI_API_KEY_SUPER
@@ -269,10 +265,6 @@ export const SUI_PROFILE_PATCH = `- id: llm-pi-ai
             name: Doubao Seed Code
             contextWindow: 256000
             maxTokens: 32000
-          - id: raccoon-image
-            name: Raccoon Image
-            contextWindow: 128000
-            maxTokens: 32768
 
 - id: agent-default-model
   config:
