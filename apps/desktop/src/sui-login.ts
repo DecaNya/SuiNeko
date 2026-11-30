@@ -13,8 +13,15 @@ export interface SuiLoginUser {
   readonly group: string
 }
 
+export interface SuiLoginGroupKey {
+  readonly group: string
+  readonly apiKey: string
+  readonly models: readonly string[]
+}
+
 export interface SuiLoginResult {
   readonly apiKey: string
+  readonly groups: readonly SuiLoginGroupKey[]
   readonly baseURL: string
   readonly user: SuiLoginUser
 }
@@ -119,8 +126,27 @@ export async function loginWithSuiBff(options: SuiLoginOptions): Promise<SuiLogi
       throw new Error('Sui login exchange failed')
     }
     const user = record(body.user) ? body.user : {}
+    const groups: SuiLoginGroupKey[] = []
+    if (Array.isArray(body.keys)) {
+      for (const item of body.keys) {
+        if (!record(item) || typeof item.group !== 'string' || typeof item.apiKey !== 'string' || item.apiKey.length < 20) continue
+        groups.push({
+          group: item.group,
+          apiKey: item.apiKey,
+          models: Array.isArray(item.models) ? item.models.filter((model): model is string => typeof model === 'string') : [],
+        })
+      }
+    }
+    if (groups.length === 0) {
+      groups.push({
+        group: typeof user.group === 'string' ? user.group : '',
+        apiKey: body.apiKey,
+        models: [],
+      })
+    }
     return {
       apiKey: body.apiKey,
+      groups,
       baseURL: typeof body.baseURL === 'string' ? body.baseURL : 'https://suiapi.odn.cc/v1',
       user: {
         id: typeof user.id === 'number' ? user.id : 0,
@@ -136,21 +162,36 @@ export async function loginWithSuiBff(options: SuiLoginOptions): Promise<SuiLogi
 }
 
 
-/** Write the fixed Sui Api credential directly into the credentials document.
- * The credentials-local watcher hot-publishes external document edits, so this
- * is a fallback when the Host RPC rejects the reference.
- * @param apiKey - device key issued by the BFF.
+/**
+ * Write one credential ref per New API group. The credentials-local watcher
+ * hot-publishes external document edits, so this bypasses the Host RPC.
+ * @param groups - group/device-key pairs returned by the BFF.
  */
-export function writeSuiCredential(apiKey: string): void {
+export function writeSuiCredentials(groups: readonly SuiLoginGroupKey[]): void {
   const path = join(resolveDshHome(), '.credentials.yaml')
   let source = existsSync(path) ? readFileSync(path, 'utf8') : 'version: 1\nrefs:\n'
-  const line = `  SUIAPI_API_KEY: ${apiKey}`
-  if (/^  SUIAPI_API_KEY:.*$/mu.test(source)) {
-    source = source.replace(/^  SUIAPI_API_KEY:.*$/mu, line)
-  } else if (/^refs:\s*$/mu.test(source)) {
-    source = source.replace(/^refs:\s*$/mu, `refs:\n${line}`)
-  } else {
-    source = `${source.replace(/\s*$/u, '')}\nrefs:\n${line}\n`
+  const primary = groups.find(item => item.group === 'Free') ?? groups[0]
+  const entries: Array<[string, string]> = []
+  if (primary !== undefined && primary.apiKey.length >= 20) entries.push(['SUIAPI_API_KEY', primary.apiKey])
+  for (const item of groups) {
+    if (item.apiKey.length < 20) continue
+    const ref = `SUIAPI_API_KEY_${item.group.toUpperCase().replace(/[^A-Z0-9]+/gu, '_').replace(/^_+|_+$/gu, '') || 'DEFAULT'}`
+    entries.push([ref, item.apiKey])
+  }
+  for (const [ref, value] of entries) {
+    const line = `  ${ref}: ${value}`
+    if (new RegExp(`^  ${ref}:.*$`, 'mu').test(source)) {
+      source = source.replace(new RegExp(`^  ${ref}:.*$`, 'mu'), line)
+    } else if (/^refs:\s*$/mu.test(source)) {
+      source = source.replace(/^refs:\s*$/mu, `refs:\n${line}`)
+    } else {
+      source = `${source.replace(/\s*$/u, '')}\nrefs:\n${line}\n`
+    }
   }
   writeFileSync(path, `${source.replace(/\s*$/u, '')}\n`, { mode: 0o600 })
+}
+
+/** Backward-compatible single-key writer. */
+export function writeSuiCredential(apiKey: string): void {
+  writeSuiCredentials([{ group: '', apiKey, models: [] }])
 }
