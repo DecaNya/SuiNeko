@@ -948,6 +948,19 @@ async function main(): Promise<void> {
     assertProductSender(event)
     return (await readWelcomeState()).hasApiKey
   })
+  ipcMain.handle(DESKTOP_IPC.suiLogin, async (event) => {
+    assertMainApplication(event)
+    try {
+      const result = await loginWithSuiBff({ openExternal: async (url) => { await shell.openExternal(url) } })
+      writeSuiCredential(result.apiKey)
+      mainWindow?.show()
+      mainWindow?.focus()
+      return { ok: true }
+    } catch (error) {
+      console.error('desktop sui login failed', error)
+      return { ok: false }
+    }
+  })
   ipcMain.on(DESKTOP_IPC.onboardingActive, (event, active: unknown) => {
     const window = mainWindow
     if (window === undefined || window.isDestroyed() || event.sender !== window.webContents
