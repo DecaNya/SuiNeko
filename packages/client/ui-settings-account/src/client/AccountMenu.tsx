@@ -52,6 +52,14 @@ export function AccountMenu({
     finally { setBusy(false) }
   }
   const suiLogin = (globalThis as typeof globalThis & { dshDesktop?: { suiLogin?: () => Promise<{ ok: boolean }> } }).dshDesktop?.suiLogin
+  const [suiLoggedIn, setSuiLoggedIn] = useState(false)
+  useEffect(() => {
+    let active = true
+    void (globalThis as typeof globalThis & { dshOnboarding?: { hasApiKey?: () => Promise<boolean> } }).dshOnboarding?.hasApiKey?.()
+      .then(value => { if (active) setSuiLoggedIn(value) })
+      .catch(() => undefined)
+    return () => { active = false }
+  }, [])
   const openAccount = useCallback(() => { openSettings('account') }, [openSettings])
   return <div className={css.root} data-inset={signedIn && wide}>
     {signInNotice > 0 && <Toast key={signInNotice} text={t('modelSignInRequired')} onDone={() => { setSignInNotice(0) }} />}
@@ -73,7 +81,7 @@ export function AccountMenu({
         { id: 'settings', label: t('settings'), icon: <IconSettingsOutlineMedium size={16} />,
           ...(settingsShortcut === undefined ? {} : { shortcut: settingsShortcut }) },
         { id: 'contact', label: t('contactUs'), icon: <IconPaperPlaneOutlineMedium size={16} /> },
-        { id: 'sui-login', label: `${t('signIn')} Sui Api`, icon: <IconUserOutlineMedium size={16} /> },
+        ...(!suiLoggedIn ? [{ id: 'sui-login', label: `${t('signIn')} Sui Api`, icon: <IconUserOutlineMedium size={16} /> }] : []),
         ...(signedIn ? [{ id: 'signout', label: t('signOut'), icon: <LogoutIcon />, disabled: busy }] : []),
       ]}
       onClose={() => { setOpen(false) }}
