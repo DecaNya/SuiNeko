@@ -82,7 +82,7 @@ export interface AccountSectionInjected {
 export type AccountSectionProps =
   PropsRuntime<'settings.section'> & PropsLocale<'settings.account'> & InjectFace<AccountSectionInjected>
 /** @param props - localized actions, account subscription, and the shared Platform page channel. @returns account settings UI. */
-export function AccountSection({ t, useAccount, useTheme, start, cancel, openPlatformPage, avatarFailed }: AccountSectionProps) {
+export function AccountSection({ t, useAccount, useTheme, start, cancel, openPlatformPage, avatarFailed, signOut }: AccountSectionProps) {
   const { view: state, details, avatar, failed: streamFailed } = useAccount(value => value)
   const colorScheme = useTheme(snapshot => snapshot.active.colorScheme)
   // The shared host owns the native view; this page holds only its own request,
@@ -99,6 +99,15 @@ export function AccountSection({ t, useAccount, useTheme, start, cancel, openPla
   const active = attempt !== null && attempt !== undefined
     && ['initializing', 'waiting-browser', 'exchanging', 'committing'].includes(attempt.phase)
   const signedIn = state?.status === 'credential-stored'
+  const suiLogout = (globalThis as typeof globalThis & { dshDesktop?: { suiLogout?: () => Promise<void> } }).dshDesktop?.suiLogout
+  const [suiAccount, setSuiAccount] = useState(false)
+  useEffect(() => {
+    let active = true
+    void (globalThis as typeof globalThis & { dshDesktop?: { suiAccount?: () => Promise<{ name: string; group: string } | null> } }).dshDesktop?.suiAccount?.()
+      .then(value => { if (active) setSuiAccount(value !== null) })
+      .catch(() => undefined)
+    return () => { active = false }
+  }, [])
   useEffect(() => () => { releasePage.current?.(); releasePage.current = undefined }, [])
   useEffect(() => {
     if (signedIn) return
@@ -213,6 +222,15 @@ export function AccountSection({ t, useAccount, useTheme, start, cancel, openPla
           </div>
         </div>
       </div>
+      {suiAccount && suiLogout !== undefined
+        ? <div className={css.actions}>
+          <Button variant="outline" disabled={busy} onClick={() => { void run(suiLogout) }}>{t('signOut')}</Button>
+        </div>
+        : signedIn
+          ? <div className={css.actions}>
+            <Button variant="outline" disabled={busy} onClick={() => { void run(signOut) }}>{t('signOut')}</Button>
+          </div>
+          : null}
     </section>
   )
 }
