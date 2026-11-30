@@ -24,6 +24,7 @@ export const DESKTOP_IPC = {
   onboardingApiKey: 'dsh-desktop:onboarding-api-key',
   suiLogin: 'dsh-desktop:sui-login',
   suiAccount: 'dsh-desktop:sui-account',
+  suiLogout: 'dsh-desktop:sui-logout',
   bootFailed: 'dsh-desktop:boot-failed',
   browserAcquire: 'dsh-desktop:browser-acquire',
   browserRelease: 'dsh-desktop:browser-release',
@@ -108,6 +109,8 @@ export interface DshDesktopProductApi {
   suiLogin(): Promise<{ ok: boolean }>
   /** Last Sui Api account profile, if this device has completed a login. */
   suiAccount(): Promise<{ name: string; group: string } | null>
+  /** Remove local Sui credentials and relaunch into onboarding. */
+  suiLogout(): Promise<void>
   readonly updates: {
     readonly channels: DesktopChannelBridge
     status(): Promise<DesktopUpdatePresentation>
