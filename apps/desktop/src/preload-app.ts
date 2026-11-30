@@ -36,6 +36,7 @@ function createProductApi(): DshDesktopProductApi {
     deviceInfo: () => ipcRenderer.invoke(DESKTOP_IPC.deviceInfo) as Promise<string>,
     suiLogin: () => ipcRenderer.invoke(DESKTOP_IPC.suiLogin) as Promise<{ ok: boolean }>,
     suiAccount: () => ipcRenderer.invoke(DESKTOP_IPC.suiAccount) as Promise<{ name: string; group: string } | null>,
+    suiLogout: () => ipcRenderer.invoke(DESKTOP_IPC.suiLogout) as Promise<void>,
     keyboard: {
       closeWindow: revision => ipcRenderer.invoke(DESKTOP_IPC.shortcutsCloseWindow, revision) as Promise<void>,
       subscribe: (listener) => {
