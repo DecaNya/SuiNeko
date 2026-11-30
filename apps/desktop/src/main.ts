@@ -57,7 +57,7 @@ import { DesktopUpdateSchedule, resolveDesktopUpdateScheduleConfig } from './upd
 import { desktopUpdateErrorSummary, presentDesktopUpdate } from './update-presentation.ts'
 import { desktopErrorState } from './startup-error.ts'
 import { readDesktopLoginShellEnvironment, resolveDesktopLoginShellConfig } from './login-shell-environment.ts'
-import { loginWithSuiBff, readSuiAccount, writeSuiAccount, writeSuiCredentials } from './sui-login.ts'
+import { clearSuiAccount, loginWithSuiBff, readSuiAccount, writeSuiAccount, writeSuiCredentials } from './sui-login.ts'
 import { DesktopMandatoryUpdatePolicy, resolveDesktopPolicyConfig, type DesktopPolicyState } from './mandatory-update-policy.ts'
 import { desktopClientMetadata, desktopClientVersion } from './client-metadata.ts'
 import { DesktopMandatoryUpdateWindow } from './mandatory-update-window.ts'
@@ -965,6 +965,12 @@ async function main(): Promise<void> {
   ipcMain.handle(DESKTOP_IPC.suiAccount, (event) => {
     assertMainApplication(event)
     return readSuiAccount()
+  })
+  ipcMain.handle(DESKTOP_IPC.suiLogout, (event) => {
+    assertMainApplication(event)
+    clearSuiAccount()
+    app.relaunch()
+    app.exit(0)
   })
   ipcMain.on(DESKTOP_IPC.onboardingActive, (event, active: unknown) => {
     const window = mainWindow
